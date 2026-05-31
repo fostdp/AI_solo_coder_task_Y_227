@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古代航海星盘导航模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧭 古代航海星盘导航模拟</h1>
+            <p class="subtitle">体验古代航海家使用星盘测定纬度的智慧</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="gameCanvas" width="900" height="600"></canvas>
+                <div class="canvas-overlay">
+                    <div class="ship-info">
+                        <span>🚢 船名: <input type="text" id="shipName" value="希望号" maxlength="10"></span>
+                        <span id="weatherIndicator" style="color: #ffd700;">☀️ 晴朗</span>
+                        <span id="currentTime"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h3>🌟 选择天体</h3>
+                    <div class="celestial-buttons" id="celestialButtons">
+                        <button class="celestial-btn active" data-body="北极星" data-declination="89.2641">
+                            ⭐ 北极星
+                        </button>
+                        <button class="celestial-btn" data-body="太阳" data-declination="23.44">
+                            ☀️ 太阳
+                        </button>
+                        <button class="celestial-btn" data-body="织女星" data-declination="38.7837">
+                            ✨ 织女星
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>🌤️ 天气条件</h3>
+                    <div class="weather-buttons">
+                        <button class="weather-btn active" data-weather="晴朗">
+                            ☀️ 晴朗
+                        </button>
+                        <button class="weather-btn" data-weather="多云">
+                            ⛅ 多云
+                        </button>
+                        <button class="weather-btn" data-weather="阴天">
+                            ☁️ 阴天
+                        </button>
+                    </div>
+                    <p class="hint">手动或自动切换天气，观测精度随天气降低</p>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📐 调整星盘</h3>
+                    <div class="slider-container">
+                        <label>高度角: <span id="altitudeValue">45</span>°</label>
+                        <input type="range" id="altitudeSlider" min="0" max="90" value="45" step="0.5">
+                    </div>
+                    <div class="astrolabe-animation">
+                        <canvas id="astrolabeCanvas" width="200" height="200"></canvas>
+                        <p class="hint">拖动滑块或直接在星盘上拖拽瞄准</p>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>🧮 导航计算</h3>
+                    <button id="calculateBtn" class="primary-btn">测定纬度</button>
+                    <div class="result-display" id="resultDisplay">
+                        <p>等待测量...</p>
+                    </div>
+                    <button id="saveLogBtn" class="secondary-btn" disabled>保存导航日志</button>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📍 航线状态</h3>
+                    <div class="route-info">
+                        <div class="route-item">
+                            <span class="label">目标纬度:</span>
+                            <span class="value" id="targetLat">35°N</span>
+                        </div>
+                        <div class="route-item">
+                            <span class="label">当前纬度:</span>
+                            <span class="value" id="currentLat">--</span>
+                        </div>
+                        <div class="route-item">
+                            <span class="label">偏移量:</span>
+                            <span class="value" id="deviation">--</span>
+                        </div>
+                    </div>
+                    <div class="route-visual" id="routeVisual">
+                        <canvas id="routeCanvas" width="280" height="80"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="logs-section">
+            <div class="logs-header">
+                <h3>📜 导航日志 & 航迹管理</h3>
+                <button id="exportLogsBtn" class="secondary-btn" style="width: auto; padding: 8px 16px; margin: 0;">
+                    📥 导出航迹CSV
+                </button>
+            </div>
+            <div class="logs-container" id="logsContainer">
+                <p class="empty-logs">暂无导航记录</p>
+            </div>
+        </div>
+
+        <div class="replay-section">
+            <div class="replay-header">
+                <h3>🎬 航迹回放 & 航线对比</h3>
+            </div>
+            <div class="replay-content">
+                <div class="replay-canvas-container">
+                    <canvas id="replayCanvas" width="700" height="400"></canvas>
+                </div>
+                <div class="replay-controls">
+                    <div class="replay-playback">
+                        <button id="replayPlayBtn" class="replay-btn">▶ 回放</button>
+                        <button id="replayPauseBtn" class="replay-btn">⏸ 暂停</button>
+                        <button id="replayStopBtn" class="replay-btn">⏹ 停止</button>
+                    </div>
+                    <div class="replay-timeline">
+                        <label>进度:</label>
+                        <input type="range" id="replayTimeline" min="0" max="100" value="0" step="1">
+                        <span id="replayProgress">0/0</span>
+                    </div>
+                    <div class="replay-speed">
+                        <label>速度:</label>
+                        <select id="replaySpeed">
+                            <option value="0.5">0.5x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="2">2x</option>
+                            <option value="4">4x</option>
+                        </select>
+                    </div>
+                    <div class="historical-compare">
+                        <h4>🗺️ 历史航线对比</h4>
+                        <select id="historicalRouteSelect">
+                            <option value="">-- 选择历史航线 --</option>
+                        </select>
+                        <button id="compareRouteBtn" class="secondary-btn" style="width: auto; padding: 6px 14px; margin-top: 8px;">
+                            🔍 对比航线
+                        </button>
+                        <div id="analysisResult" class="analysis-result"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 使用说明</h3>
+            <ol>
+                <li>选择要观测的天体（北极星、太阳或织女星）</li>
+                <li>调整星盘高度角——拖动滑块或直接在星盘上拖拽瞄准</li>
+                <li>点击"测定纬度"按钮，计算船舶当前纬度</li>
+                <li>观察航线偏移情况，调整航向驶向目标</li>
+                <li>保存导航日志记录本次观测</li>
+                <li>在"航迹回放"区域回放历史航迹，对比古代航线</li>
+                <li>选择历史航线后点击"对比航线"，查看相似度分析</li>
+            </ol>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
